@@ -30,6 +30,3 @@ jobs:
 
       - name: Run linter
         run: pnpm lint
-
-      - name: Run benchmarks
-        run: pnpm bench
