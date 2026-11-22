@@ -3,8 +3,6 @@
 Deno & Node package to parse and generate changelogs following the
 [keepachangelog](https://keepachangelog.com/) format.
 
-## Usage in Node
-
 ```js
 import { parser } from "keep-a-changelog";
 import fs from "fs";
@@ -16,19 +14,7 @@ const changelog = parser(fs.readFileSync("CHANGELOG.md", "UTF-8"));
 console.log(changelog.toString());
 ```
 
-## Usage in Deno
-
-```js
-import { parser } from "https://cdn.jsdelivr.net/gh/oscarotero/keep-a-changelog@v3.1.0/mod.ts";
-
-//Parse a changelog file
-const changelog = parser(await Deno.readTextFile("CHANGELOG.md"));
-
-//Generate the new changelog string
-console.log(changelog.toString());
-```
-
-### Create a new changelog
+## Create a new changelog
 
 ```js
 import { Changelog, Release } from "keep-a-changelog/mod.ts";
@@ -50,7 +36,7 @@ const changelog = new Changelog("My project")
 console.log(changelog.toString());
 ```
 
-### Custom output format
+## Custom output format
 
 By default, the output format of the markdown is "compact", that removes the
 space after the headings. You can change it to follow the
@@ -61,7 +47,7 @@ const changelog = new Changelog();
 changelog.format = "markdownlint";
 ```
 
-### Custom bullet style
+## Custom bullet style
 
 By default, the bullet style of the markdown is "-". You can change it to use
 other styles of bullet points:
@@ -71,7 +57,7 @@ const changelog = new Changelog();
 changelog.bulletStyle = "*";
 ```
 
-### Custom tag names
+## Custom tag names
 
 By default, the tag names are `v` + version number. For example, the tag for the
 version `2.4.9` is `v2.4.9`. To change this behavior, set a new
@@ -82,7 +68,7 @@ const changelog = new Changelog();
 changelog.tagNameBuilder = (release) => `version-${release.version}`;
 ```
 
-### Custom compare links
+## Custom compare links
 
 By default, compare links are build compliant with GitHub format. To change this
 behavior, set a new `compareLinkBuilder`:
@@ -94,7 +80,7 @@ changelog.compareLinkBuilder = (previous, release) =>
   `${this.url}/branches/compare/${release.version}%0D${previous.version}`;
 ```
 
-### Custom Change Types
+## Custom Change Types
 
 By default and according to the [keepachangelog](https://keepachangelog.com/)
 format, the change types are `Added`, `Changed`, `Deprecated`, `Removed`,
@@ -113,9 +99,7 @@ class CustomRelease extends Release {
   constructor(version, date, description) {
     super(version, date, description);
     // add whatever types you want - in lowercase
-    const newChangeTypes = [
-      ["maintenance", []],
-    ];
+    const newChangeTypes = [["maintenance", []]];
 
     this.changes = new Map([...this.changes, ...newChangeTypes]);
   }
@@ -139,14 +123,6 @@ This library provides the `changelog` command to normalize the changelog format.
 It reads the CHANGELOG.md file and override it with the new format:
 
 ### Install the library as script
-
-Deno:
-
-```sh
-deno install --global --allow-read --allow-write -fr --name changelog https://cdn.jsdelivr.net/gh/oscarotero/keep-a-changelog/bin.ts
-```
-
-Node:
 
 ```sh
 npm install keep-a-changelog -g

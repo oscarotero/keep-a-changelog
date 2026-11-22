@@ -5,14 +5,14 @@ export default class Change {
 
   static extractIssues(text: string, issues: string[]): string {
     return text
-      .replace(/(^|[^\\])\[#(\d+)\](?=[^\(]|$)/g, (_, start, index) => {
+      .replace(/(^|[^\\])\[#(\d+)\](?=[^(]|$)/g, (_, start, index) => {
         if (!issues.includes(index)) {
           issues.push(index);
         }
 
         return `${start}[#${index}]`;
       })
-      .replace(/(^|[\s,])#(\d+)(?=[\s,\.]|$)/g, (_, start, index) => {
+      .replace(/(^|[\s,])#(\d+)(?=[\s,.]|$)/g, (_, start, index) => {
         if (!issues.includes(index)) {
           issues.push(index);
         }
@@ -33,9 +33,7 @@ export default class Change {
     if (this.description) {
       t.push("");
 
-      t = t.concat(
-        this.description.split("\n").map((line) => `  ${line}`.trimEnd()),
-      );
+      t = t.concat(this.description.split("\n").map((line) => `  ${line}`.trimEnd()));
     }
 
     return t.join("\n").trim();

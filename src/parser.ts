@@ -6,11 +6,7 @@ export interface Options {
    * Custom function to create Release instances.
    * Needed if you want to use a custom Release class.
    */
-  releaseCreator: (
-    version?: string,
-    date?: string,
-    description?: string,
-  ) => Release;
+  releaseCreator: (version?: string, date?: string, description?: string) => Release;
   /**
    * If false, releases will not be sorted automatically.
    * Default is true.
@@ -19,25 +15,19 @@ export interface Options {
 }
 
 const defaultOptions: Options = {
-  releaseCreator: (version, date, description) =>
-    new Release(version, date, description),
+  releaseCreator: (version, date, description) => new Release(version, date, description),
   autoSortReleases: true,
 };
 
 /** Parse a markdown string */
-export default function parser(
-  markdown: string,
-  options?: Partial<Options>,
-): Changelog {
+export default function parser(markdown: string, options?: Partial<Options>): Changelog {
   const opts = Object.assign({}, defaultOptions, options);
   const tokens = tokenize(markdown);
 
   try {
     return processTokens(tokens, opts);
   } catch (error) {
-    throw new Error(
-      `Parse error in the line ${tokens[0][0]}: ${(error as Error).message}`,
-    );
+    throw new Error(`Parse error in the line ${tokens[0][0]}: ${(error as Error).message}`);
   }
 }
 
@@ -62,13 +52,9 @@ function processTokens(tokens: Token[], opts: Options): Changelog {
       release = opts.releaseCreator(matches[1], matches[2]);
       release.yanked = !!matches[3];
     } else if (release.includes("unreleased")) {
-      const matches = release.match(
-        /\[?([^\]]+)\]?\s*-\s*unreleased(\s+\[yanked\])?$/,
-      );
+      const matches = release.match(/\[?([^\]]+)\]?\s*-\s*unreleased(\s+\[yanked\])?$/);
       const yanked = release.includes("[yanked]");
-      release = matches
-        ? opts.releaseCreator(matches[1])
-        : opts.releaseCreator();
+      release = matches ? opts.releaseCreator(matches[1]) : opts.releaseCreator();
       release.yanked = yanked;
     } else {
       throw new Error(`Syntax error in the release title`);
@@ -94,7 +80,7 @@ function processTokens(tokens: Token[], opts: Options): Changelog {
   while (link) {
     if (!changelog.url) {
       const matches = link.match(
-        /^\[.*\]\:\s*(http.*?)\/(?:-\/)?(branches\/compare|branchCompare|compare)(\/|\?).*$/,
+        /^\[.*\]:\s*(http.*?)\/(?:-\/)?(branches\/compare|branchCompare|compare)(\/|\?).*$/,
       );
 
       if (matches) {
@@ -118,11 +104,7 @@ function processTokens(tokens: Token[], opts: Options): Changelog {
 }
 
 /** Returns the content of a token */
-function getContent(
-  tokens: Token[],
-  type: TokenType | TokenType[],
-  required = false,
-): string {
+function getContent(tokens: Token[], type: TokenType | TokenType[], required = false): string {
   const types = Array.isArray(type) ? type : [type];
 
   if (!tokens[0] || types.indexOf(tokens[0][1]) === -1) {
@@ -191,18 +173,16 @@ function tokenize(markdown: string): Token[] {
         return [lineNumber, "li", [line.substr(1).trim()]];
       }
 
-      if (line.match(/^\[.*\]\:\s*http.*$/)) {
+      if (line.match(/^\[.*\]:\s*http.*$/)) {
         return [lineNumber, "link", [line.trim()]];
       }
 
-      if (line.match(/^\[.*\]\:$/)) {
+      if (line.match(/^\[.*\]:$/)) {
         const nextLine = allLines[index + 1];
         if (nextLine && nextLine.match(/\s+http.*$/)) {
           // We found a multi-line link: treat it like a single line
           allLines[index + 1] = "";
-          return [lineNumber, "link", [
-            line.trim() + "\n" + nextLine.trimEnd(),
-          ]];
+          return [lineNumber, "link", [line.trim() + "\n" + nextLine.trimEnd()]];
         }
       }
 

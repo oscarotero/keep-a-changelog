@@ -1,32 +1,6 @@
-/**
- * Temporary URLPattern shim
- * @see https://github.com/denoland/dnt/issues/336
- */
-class URLPatternShim {
-  private readonly pattern: RegExp;
-
-  constructor(pattern: string | RegExp) {
-    if (typeof pattern === "string") {
-      pattern = pattern.replace(/\*/g, ".*");
-      pattern = new RegExp(`^${pattern}$`);
-    }
-
-    this.pattern = pattern;
-  }
-
-  test(url: string): boolean {
-    return this.pattern.test(url);
-  }
-}
-
 export interface Settings {
-  pattern: URLPatternShim;
-  tagLink: (
-    url: string,
-    tag: string,
-    previous?: string,
-    head?: string,
-  ) => string;
+  pattern: URLPattern;
+  tagLink: (url: string, tag: string, previous?: string, head?: string) => string;
   head: string;
 }
 
@@ -36,7 +10,7 @@ export default function getSettingsForURL(url: string): Settings | undefined {
 
 export const settings: Settings[] = [
   {
-    pattern: new URLPatternShim("https://github.com/*"),
+    pattern: new URLPattern("https://github.com/*"),
     head: "HEAD",
     tagLink(url, tag, previous) {
       if (!previous) {
@@ -47,7 +21,7 @@ export const settings: Settings[] = [
     },
   },
   {
-    pattern: new URLPatternShim("https://bitbucket.org/*"),
+    pattern: new URLPattern("https://bitbucket.org/*"),
     head: "master", // or main?
     tagLink(url, tag, previous) {
       if (!previous) {
@@ -58,7 +32,7 @@ export const settings: Settings[] = [
     },
   },
   {
-    pattern: new URLPatternShim("https://gitlab.*/*"),
+    pattern: new URLPattern("https://gitlab.*/*"),
     head: "master",
     tagLink(url, tag, previous) {
       if (!previous) {
@@ -69,7 +43,7 @@ export const settings: Settings[] = [
     },
   },
   {
-    pattern: new URLPatternShim("https://codeberg.org/*"),
+    pattern: new URLPattern("https://codeberg.org/*"),
     head: "HEAD",
     tagLink(url, tag, previous) {
       if (!previous) {
@@ -80,7 +54,7 @@ export const settings: Settings[] = [
     },
   },
   {
-    pattern: new URLPatternShim("https://dev.azure.com/*"),
+    pattern: new URLPattern("https://dev.azure.com/*"),
     head: "master",
     tagLink(url, tag, previous, head) {
       if (!previous) {

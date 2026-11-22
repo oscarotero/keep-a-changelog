@@ -1,12 +1,8 @@
 import { Change, Release } from "../../mod.ts";
-import type { SemVer } from "../../src/deps.ts";
+import type { SemVer } from "semver";
 
 class CustomRelease extends Release {
-  constructor(
-    version?: SemVer | string,
-    date?: Date | string,
-    description?: string,
-  ) {
+  constructor(version?: SemVer | string, date?: Date | string, description?: string) {
     super(version, date, description);
     this.changes.set("maintenance", []);
   }
@@ -15,10 +11,6 @@ class CustomRelease extends Release {
   }
 }
 
-export default function (
-  version?: SemVer | string,
-  date?: Date | string,
-  description?: string,
-) {
+export default function (version?: SemVer | string, date?: Date | string, description?: string) {
   return new CustomRelease(version, date, description);
 }

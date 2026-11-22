@@ -1,105 +1,107 @@
-import { assertEquals, assert, assertThrows } from "./deps.ts";
+import { describe, expect, it } from "vitest";
 import { parser } from "../mod.ts";
 import releaseCreator from "./fixture/CustomRelease.ts";
 import getSettingsForURL from "../src/settings.ts";
+import { readFileSync } from "node:fs";
 
 const file = new URL("./changelog.custom.type.md", import.meta.url).pathname;
 const fileGitlab = new URL("./changelog.gitlab.md", import.meta.url).pathname;
 const fileAzdo = new URL("./changelog.azdo.md", import.meta.url).pathname;
 const fileSort = new URL("./changelog.sort.md", import.meta.url).pathname;
 const fileBitbucket = new URL("./changelog.bitbucket.md", import.meta.url).pathname;
-const changelogContent = Deno.readTextFileSync(file);
-const changelogContentGitlab = Deno.readTextFileSync(fileGitlab);
-const changelogContentAzdo = Deno.readTextFileSync(fileAzdo);
-const changelogContentSort = Deno.readTextFileSync(fileSort);
-const changelogContentBitbucket = Deno.readTextFileSync(fileBitbucket);
+const changelogContent = readFileSync(file, "utf-8");
+const changelogContentGitlab = readFileSync(fileGitlab, "utf-8");
+const changelogContentAzdo = readFileSync(fileAzdo, "utf-8");
+const changelogContentSort = readFileSync(fileSort, "utf-8");
+const changelogContentBitbucket = readFileSync(fileBitbucket, "utf-8");
 
-Deno.test("parser testing", function () {
-  // is unable to parse changelog with unknown types
-  assertThrows(() => parser(changelogContent));
+describe("Parser", () => {
+  it("parser testing", () => {
+    // is unable to parse changelog with unknown types
+    expect(() => parser(changelogContent)).toThrow();
 
-  // parses a changelog with custom types using a custom releaseCreator
-  const changelog = parser(changelogContent, { releaseCreator });
+    // parses a changelog with custom types using a custom releaseCreator
+    const changelog = parser(changelogContent, { releaseCreator });
+    expect(changelog.toString().trim()).toBe(changelogContent.trim());
+  });
 
-  assertEquals(changelog.toString().trim(), changelogContent.trim());
-});
+  it("parser testing auto sorting", () => {
+    const changelog = parser(changelogContentSort);
 
-Deno.test("parser testing auto sorting", function () {
-  const changelog = parser(changelogContentSort, );
+    expect(changelog.releases[0].version).toBe("2.0.0");
+  });
 
-  assertEquals(changelog.releases[0].version, "2.0.0");
-});
+  it("parser testing manual sorting", () => {
+    const changelog = parser(changelogContentSort, { autoSortReleases: false });
 
-Deno.test("parser testing manual sorting", function () {
-  const changelog = parser(changelogContentSort, { autoSortReleases: false });
+    changelog.sortReleases();
 
-  changelog.sortReleases();
+    expect(changelog.releases[0].version).toBe("2.0.0");
+  });
 
-  assertEquals(changelog.releases[0].version, "2.0.0");
-});
+  it("parser testing disabled auto sorting", () => {
+    const changelog = parser(changelogContentSort, { autoSortReleases: false });
 
-Deno.test("parser testing disabled auto sorting", function () {
-  const changelog = parser(changelogContentSort, { autoSortReleases: false });
+    expect(changelog.releases[0].version).toBe("1.0.1");
+  });
 
-  assertEquals(changelog.releases[0].version, "1.0.1");
-});
+  it("parser testing gitlab", () => {
+    // parses a changelog with gitlab links
+    const changelog = parser(changelogContentGitlab);
 
-Deno.test("parser testing gitlab", function () {
-  // parses a changelog with gitlab links
-  const changelog = parser(changelogContentGitlab, );
+    // get settings from url
+    expect(changelog.url).toBeTruthy();
 
-  // get settings from url
-  assert(changelog.url)
+    if (changelog.url) {
+      const settings = getSettingsForURL(changelog.url);
+      expect(settings).toBeTruthy();
 
-  if(changelog.url) {
-    const settings = getSettingsForURL(changelog.url);
-    assert(settings)
-
-    if (settings) {
-      changelog.head = settings.head;
-      changelog.tagLinkBuilder = settings.tagLink;
+      if (settings) {
+        changelog.head = settings.head;
+        changelog.tagLinkBuilder = settings.tagLink;
+      }
     }
-  }
 
-  assertEquals(changelog.toString().trim(), changelogContentGitlab.trim());
-});
+    expect(changelog.toString().trim()).toBe(changelogContentGitlab.trim());
+  });
 
-Deno.test("parser testing Azure DevOps", function () {
-  // parses a changelog with Azure DevOps links
-  const changelog = parser(changelogContentAzdo, );
+  it("parser testing Azure DevOps", () => {
+    // parses a changelog with Azure DevOps links
+    const changelog = parser(changelogContentAzdo);
 
-  // get settings from url
-  assert(changelog.url, "URL is not defined");
+    // get settings from url
+    expect(changelog.url).toBeTruthy();
 
-  if(changelog.url) {
-    const settings = getSettingsForURL(changelog.url);
-    assert(settings)
+    if (changelog.url) {
+      const settings = getSettingsForURL(changelog.url);
+      expect(settings).toBeTruthy();
 
-    if (settings) {
-      changelog.head = settings.head;
-      changelog.tagLinkBuilder = settings.tagLink;
+      if (settings) {
+        changelog.head = settings.head;
+        changelog.tagLinkBuilder = settings.tagLink;
+      }
     }
-  }
 
-  assertEquals(changelog.toString().trim(), changelogContentAzdo.trim());
-});
+    expect(changelog.toString().trim()).toBe(changelogContentAzdo.trim());
+  });
 
-Deno.test("parser testing BitBucket", function () {
-  // parses a changelog with Azure BitBucket links
-  const changelog = parser(changelogContentBitbucket, );
+  it("parser testing BitBucket", () => {
+    // parses a changelog with Azure BitBucket links
+    const changelog = parser(changelogContentBitbucket);
 
-  // get settings from url
-  assert(changelog.url, "URL is not defined");
+    // get settings from url
+    expect(changelog.url).toBeTruthy();
 
-  if(changelog.url) {
-    const settings = getSettingsForURL(changelog.url);
-    assert(settings)
+    if (changelog.url) {
+      const settings = getSettingsForURL(changelog.url);
+      expect(settings).toBeTruthy();
 
-    if (settings) {
-      changelog.head = settings.head;
-      changelog.tagLinkBuilder = settings.tagLink;
+      if (settings) {
+        changelog.head = settings.head;
+        changelog.tagLinkBuilder = settings.tagLink;
+      }
     }
-  }
 
-  assertEquals(changelog.toString().trim(), changelogContentBitbucket.trim());
+    expect(changelog.toString().trim()).toBe(changelogContentBitbucket.trim());
+  });
 });

@@ -1,8 +1,6 @@
-import { compare, parse } from "./deps.ts";
+import { compare, parse, type SemVer } from "semver";
 import Change from "./Change.ts";
 import type Changelog from "./Changelog.ts";
-
-import type { SemVer } from "./deps.ts";
 
 export default class Release {
   changelog?: Changelog;
@@ -12,11 +10,7 @@ export default class Release {
   description: string;
   changes: Map<string, Change[]>;
 
-  constructor(
-    version?: string | SemVer,
-    date?: string | Date,
-    description = "",
-  ) {
+  constructor(version?: string | SemVer, date?: string | Date, description = "") {
     this.setVersion(version);
     this.setDate(date);
 
@@ -82,7 +76,7 @@ export default class Release {
   setVersion(version?: string | SemVer): void {
     const parsed = typeof version === "string" ? parse(version) : version;
 
-    this.parsedVersion = parsed;
+    this.parsedVersion = parsed ?? undefined;
 
     //Re-sort the releases of the parent changelog
     if (this.changelog && this.changelog.autoSortReleases) {
@@ -175,9 +169,7 @@ export default class Release {
         if (changelog?.format === "markdownlint") {
           t.push("");
         }
-        t = t.concat(
-          changes.map((change) => change.toString(changelog?.bulletStyle)),
-        );
+        t = t.concat(changes.map((change) => change.toString(changelog?.bulletStyle)));
         t.push("");
       }
     });
@@ -231,7 +223,7 @@ export default class Release {
             links.push(`[#${issue}]: ${changelog.url}/issues/${issue}`);
           }
         });
-      })
+      }),
     );
 
     return links;

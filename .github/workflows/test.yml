@@ -1,20 +1,35 @@
-name: test
+name: Tests
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
 
 jobs:
-  build:
-    name: Run tests
+  test:
     runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v2
 
-      - name: Setup Deno environment
-        uses: denoland/setup-deno@v2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
-          deno-version: v2.x
+          submodules: true
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+
+      - name: Install dependencies
+        run: pnpm install
 
       - name: Run tests
-        run: |
-          deno task test
+        run: pnpm test
+
+      - name: Run linter
+        run: pnpm lint
+
+      - name: Run benchmarks
+        run: pnpm bench

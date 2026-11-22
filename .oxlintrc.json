@@ -1,0 +1,7 @@
+{
+  "ignorePatterns": ["package/**"],
+  "options": {
+    "typeAware": true,
+    "typeCheck": true
+  }
+}

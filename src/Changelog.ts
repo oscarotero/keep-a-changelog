@@ -1,6 +1,5 @@
-import { equals, parse } from "./deps.ts";
+import { eq, parse, type SemVer } from "semver";
 import type Release from "./Release.ts";
-import type { SemVer } from "./deps.ts";
 
 export default class Changelog {
   flag?: string;
@@ -13,12 +12,7 @@ export default class Changelog {
   tagNameBuilder?: (release: Release) => string;
   /** @deprecated: Use tagLinkBuilder() instead */
   compareLinkBuilder?: (previous: Release, release: Release) => string;
-  tagLinkBuilder?: (
-    url: string,
-    tag: string,
-    previous?: string,
-    head?: string,
-  ) => string;
+  tagLinkBuilder?: (url: string, tag: string, previous?: string, head?: string) => string;
   format: "compact" | "markdownlint" = "compact";
   bulletStyle: "-" | "*" | "+" = "-";
   autoSortReleases = true;
@@ -44,8 +38,12 @@ export default class Changelog {
     }
     const parsed = typeof version === "string" ? parse(version) : version;
 
-    return this.releases.find((release) =>
-      release.parsedVersion && equals(release.parsedVersion, parsed)
+    if (!parsed) {
+      return;
+    }
+
+    return this.releases.find(
+      (release) => release.parsedVersion && eq(release.parsedVersion, parsed),
     );
   }
 
@@ -62,29 +60,14 @@ export default class Changelog {
       const url = this.url!;
 
       if (!previous) {
-        return this.tagLinkBuilder(
-          this.url!,
-          this.tagName(release),
-          undefined,
-          this.head,
-        );
+        return this.tagLinkBuilder(this.url!, this.tagName(release), undefined, this.head);
       }
 
       if (!release.date || !release.version) {
-        return this.tagLinkBuilder(
-          url,
-          this.head,
-          this.tagName(previous),
-          this.head,
-        );
+        return this.tagLinkBuilder(url, this.head, this.tagName(previous), this.head);
       }
 
-      return this.tagLinkBuilder(
-        url,
-        this.tagName(release),
-        this.tagName(previous),
-        this.head,
-      );
+      return this.tagLinkBuilder(url, this.tagName(release), this.tagName(previous), this.head);
     }
 
     if (!previous) {
@@ -95,9 +78,7 @@ export default class Changelog {
       return `${this.url}/compare/${this.tagName(previous)}...${this.head}`;
     }
 
-    return `${this.url}/compare/${this.tagName(previous)}...${
-      this.tagName(release)
-    }`;
+    return `${this.url}/compare/${this.tagName(previous)}...${this.tagName(release)}`;
   }
 
   tagName(release: Release): string {
@@ -125,7 +106,8 @@ export default class Changelog {
     const links: string[] = [];
     const compareLinks: string[] = [];
 
-    const description = this.description.trim() ||
+    const description =
+      this.description.trim() ||
       `All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/)

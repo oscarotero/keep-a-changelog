@@ -1,13 +1,13 @@
-#!/usr/bin/env -S deno run --allow-read --allow-write --allow-env
+#!/usr/bin/env node
 
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { cwd, exit } from "node:process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { parse as parseIni } from "npm:ini@6.0.0";
+import { parse as parseIni } from "ini";
+import { parse } from "semver";
 import { Changelog, parser, Release } from "./mod.ts";
 import getSettingsForURL from "./src/settings.ts";
-import { parse } from "./src/deps.ts";
 
 const { values } = parseArgs({
   options: {
@@ -88,9 +88,7 @@ try {
       ? getResolvedVersion(values.version, changelog)
       : values.version || "0.1.0";
 
-    changelog.addRelease(
-      new Release(version, new Date(), "First version"),
-    );
+    changelog.addRelease(new Release(version, new Date(), "First version"));
 
     changelog.format = values.format as "compact" | "markdownlint";
     changelog.bulletStyle = values["bullet-style"] as "-" | "*" | "+";
@@ -109,9 +107,7 @@ try {
   }
 
   if (values["latest-release"]) {
-    const release = changelog.releases.find((release) =>
-      release.date && release.version
-    );
+    const release = changelog.releases.find((release) => release.date && release.version);
 
     if (release) {
       console.log(release.version?.toString());
@@ -121,9 +117,7 @@ try {
   }
 
   if (values["latest-release-full"]) {
-    const release = changelog.releases.find((release) =>
-      release.date && release.version
-    );
+    const release = changelog.releases.find((release) => release.date && release.version);
 
     if (release) {
       console.log(release.toString());
@@ -148,8 +142,7 @@ try {
       }
 
       if (version) {
-        return !release.version ||
-          version === release.version.toString();
+        return !release.version || version === release.version.toString();
       }
 
       return true;
@@ -159,8 +152,7 @@ try {
       release.date = new Date();
 
       if (!version) {
-        version = release.version ??
-          getResolvedVersion(getNextVersion(release), changelog);
+        version = release.version ?? getResolvedVersion(getNextVersion(release), changelog);
       }
 
       release.setVersion(version);
@@ -171,16 +163,19 @@ try {
   }
 
   if (values.combine) {
-    const combinedReleases = changelog.releases.reduce((acc, release) => {
-      if (release.version) {
-        if (acc[release.version]) {
-          acc[release.version].combineChanges(release.changes);
-        } else {
-          acc[release.version] = release;
+    const combinedReleases = changelog.releases.reduce(
+      (acc, release) => {
+        if (release.version) {
+          if (acc[release.version]) {
+            acc[release.version].combineChanges(release.changes);
+          } else {
+            acc[release.version] = release;
+          }
         }
-      }
-      return acc;
-    }, {} as Record<string, typeof changelog.releases[0]>);
+        return acc;
+      },
+      {} as Record<string, (typeof changelog.releases)[0]>,
+    );
 
     changelog.releases = Object.values(combinedReleases);
   }
@@ -193,9 +188,7 @@ try {
       version = getResolvedVersion(version, changelog);
     }
 
-    const release = changelog.releases.find((release) =>
-      release.version === version
-    );
+    const release = changelog.releases.find((release) => release.version === version);
 
     if (release) {
       console.warn("Release already exists.");
@@ -220,9 +213,7 @@ function save(file: string, changelog: Changelog, mode: Mode) {
 
   if (!changelog.url) {
     console.error(
-      red(
-        'Please, set the repository url with --url="https://github.com/username/repository"',
-      ),
+      red('Please, set the repository url with --url="https://github.com/username/repository"'),
     );
     changelog.url = "https://example.com";
   }
@@ -267,10 +258,7 @@ function normalizeUrl(url: string, https: boolean) {
 
   // normalize git@host urls
   if (url.startsWith("git@")) {
-    url = url.replace(
-      /^git@([^:]+):(.*)$/,
-      (https ? "https" : "http") + "://$1/$2",
-    );
+    url = url.replace(/^git@([^:]+):(.*)$/, (https ? "https" : "http") + "://$1/$2");
   }
 
   // remove trailing slashes
@@ -308,9 +296,7 @@ function assertVersion(version?: string) {
   }
 }
 
-function isKeywordVersion(
-  version?: string,
-): version is "major" | "minor" | "patch" {
+function isKeywordVersion(version?: string): version is "major" | "minor" | "patch" {
   return version === "major" || version === "minor" || version === "patch";
 }
 
@@ -319,11 +305,13 @@ function getResolvedVersion(
   changelog: Changelog,
   allVersions = true,
 ) {
-  const latestRelease = changelog.releases.find((release) =>
-    (allVersions || release.date) && release.parsedVersion
+  const latestRelease = changelog.releases.find(
+    (release) => (allVersions || release.date) && release.parsedVersion,
   );
 
-  let major = 0, minor = 0, patch = 0;
+  let major = 0,
+    minor = 0,
+    patch = 0;
 
   if (latestRelease?.parsedVersion) {
     major = latestRelease.parsedVersion.major;
@@ -346,16 +334,10 @@ function getResolvedVersion(
 }
 
 function getNextVersion(release: Release) {
-  if (
-    release.changes.get("removed")?.length ||
-    release.changes.get("changed")?.length
-  ) {
+  if (release.changes.get("removed")?.length || release.changes.get("changed")?.length) {
     return "major";
   }
-  if (
-    release.changes.get("added")?.length ||
-    release.changes.get("deprecated")?.length
-  ) {
+  if (release.changes.get("added")?.length || release.changes.get("deprecated")?.length) {
     return "minor";
   }
   return "patch";

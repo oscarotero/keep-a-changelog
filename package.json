@@ -1,0 +1,53 @@
+{
+  "name": "keep-a-changelog",
+  "version": "3.2.0",
+  "description": "Parse and generate changelogs files",
+  "keywords": [
+    "changelog",
+    "keepachangelog",
+    "parser"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Óscar Otero"
+  },
+  "bin": {
+    "changelog": "./bin.ts"
+  },
+  "files": [
+    "build",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./mod.ts"
+  },
+  "scripts": {
+    "test": "vitest run --no-isolate",
+    "build": "rm -rf package && tsc -p . && pnpm pack --out=package.tgz && rm -rf build && tar -xzf package.tgz && rm package.tgz && node build.js && oxfmt package/*",
+    "fmt": "oxfmt .",
+    "lint": "oxlint . --fix"
+  },
+  "dependencies": {
+    "ini": "^7.0.0",
+    "semver": "^7.8.6"
+  },
+  "devDependencies": {
+    "@types/ini": "^4.1.1",
+    "@types/node": "^26.6.6",
+    "@types/semver": "^7.8.0",
+    "oxfmt": "^0.79.0",
+    "oxlint": "^1.94.0",
+    "oxlint-tsgolint": "^7.0.2008",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.21.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.21.0"
+}
