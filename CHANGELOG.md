@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [3.3.0] - Unreleased
 
+### Added
+
+- New flags --added, --changed, --deprecated, --removed, --fixed and --security to add entries from the CLI, and --interactive to type them in.
+
 ### Changed
 
 - Migrate codebase to Node.
