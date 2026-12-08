@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [3.3.0] - Unreleased
 
+### Added
+
+- New flag --no-url to generate the changelog without link references and without brackets around versions.
+
 ### Changed
 
 - Migrate codebase to Node.
