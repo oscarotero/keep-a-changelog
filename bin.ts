@@ -44,6 +44,9 @@ const { values } = parseArgs({
     url: {
       type: "string",
     },
+    "no-url": {
+      type: "boolean",
+    },
     https: {
       type: "boolean",
       default: true,
@@ -113,6 +116,10 @@ try {
   if (values.help) {
     showHelp();
     exit(0);
+  }
+
+  if (values.url !== undefined && values["no-url"]) {
+    throw new Error("The --url and --no-url options cannot be used together");
   }
 
   if (values.init) {
@@ -248,13 +255,18 @@ try {
 type Mode = "new" | "edit" | "dry-run";
 
 function save(file: string, changelog: Changelog, mode: Mode) {
-  changelog.url = values.url || changelog.url || getRemoteUrl(values.https);
+  if (values["no-url"]) {
+    // Without a URL the changelog has no link references and no brackets around versions
+    changelog.url = undefined;
+  } else {
+    changelog.url = values.url || changelog.url || getRemoteUrl(values.https);
 
-  if (!changelog.url) {
-    console.error(
-      red('Please, set the repository url with --url="https://github.com/username/repository"'),
-    );
-    changelog.url = "https://example.com";
+    if (!changelog.url) {
+      console.error(
+        red('Please, set the repository url with --url="https://github.com/username/repository"'),
+      );
+      changelog.url = "https://example.com";
+    }
   }
 
   if (changelog.url) {
@@ -524,6 +536,7 @@ Options:
   --format                  Output format (default: compact)
   --bullet-style            Bullet point style (default: -)
   --url                     Repository URL
+  --no-url                  Do not generate links nor brackets around versions (cannot be used with --url)
 
   --init                    Initialize a new changelog file
   --latest-release          Print the latest release version

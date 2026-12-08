@@ -1,11 +1,65 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const root = fileURLToPath(new URL("..", import.meta.url));
 const bin = fileURLToPath(new URL("../bin.ts", import.meta.url));
+
+const linkReference = /^\[[^\]]+\]:/m;
+
+function run(...args: string[]): SpawnSyncReturns<string> {
+  return spawnSync(process.execPath, [bin, ...args], { cwd: root, encoding: "utf8" });
+}
+
+describe("CLI --no-url", () => {
+  it("generates no link references nor brackets around versions", () => {
+    const { status, stdout } = run("--file=test/changelog.md", "--dry-run", "--no-url");
+
+    expect(status).toBe(0);
+    expect(stdout).toContain("## Unreleased [YANKED]");
+    expect(stdout).toContain("## 1.0.0 - 2017-06-20");
+    expect(stdout).not.toMatch(/^## \[/m);
+    expect(stdout).not.toMatch(linkReference);
+  });
+
+  it("keeps the links when --url is given instead", () => {
+    const { status, stdout } = run(
+      "--file=test/changelog.md",
+      "--dry-run",
+      "--url=https://github.com/user/repo",
+    );
+
+    expect(status).toBe(0);
+    expect(stdout).toContain("## [1.0.0] - 2017-06-20");
+    expect(stdout).toContain("[1.0.0]: https://github.com/user/repo/compare/v0.3.0...v1.0.0");
+    expect(stdout).toContain("[#1]: https://github.com/user/repo/issues/1");
+  });
+
+  it("applies to a new changelog created with --init", () => {
+    const { status, stdout } = run("--init", "--dry-run", "--no-url", "--version=1.0.0");
+
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/^## 1\.0\.0 - \d{4}-\d{2}-\d{2}$/m);
+    expect(stdout).not.toMatch(linkReference);
+  });
+
+  it("cannot be combined with --url", () => {
+    const { status, stdout, stderr } = run(
+      "--file=test/changelog.md",
+      "--dry-run",
+      "--no-url",
+      "--url=https://github.com/user/repo",
+    );
+
+    expect(status).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toContain("The --url and --no-url options cannot be used together");
+  });
+});
+
 const today = new Date().toISOString().slice(0, 10);
 
 const released = `# Changelog
@@ -35,7 +89,7 @@ interface Result {
 }
 
 /** Runs the CLI in a temporary directory with the given CHANGELOG.md content */
-function run(content: string | undefined, args: string[], input?: string): Result {
+function runOnFile(content: string | undefined, args: string[], input?: string): Result {
   const dir = mkdtempSync(join(tmpdir(), "keep-a-changelog-"));
   const file = join(dir, "CHANGELOG.md");
   dirs.push(dir);
@@ -53,15 +107,15 @@ function run(content: string | undefined, args: string[], input?: string): Resul
   return { status, stderr, changelog: existsSync(file) ? readFileSync(file, "utf8") : "" };
 }
 
-afterEach(() => {
-  for (const dir of dirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 describe("CLI entries", () => {
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("adds an entry to the unreleased release, with the issue links", () => {
-    const { status, changelog } = run(unreleased, ["--fixed", "Crash on empty file #12"]);
+    const { status, changelog } = runOnFile(unreleased, ["--fixed", "Crash on empty file #12"]);
 
     expect(status).toBe(0);
     expect(changelog).toContain(
@@ -71,7 +125,7 @@ describe("CLI entries", () => {
   });
 
   it("adds several entries of several types in their order", () => {
-    const { status, changelog } = run(unreleased, [
+    const { status, changelog } = runOnFile(unreleased, [
       "--added",
       "Feature A",
       "--fixed",
@@ -87,14 +141,14 @@ describe("CLI entries", () => {
   });
 
   it("creates the unreleased release when there is none", () => {
-    const { status, changelog } = run(released, ["--fixed", "Bug"]);
+    const { status, changelog } = runOnFile(released, ["--fixed", "Bug"]);
 
     expect(status).toBe(0);
     expect(changelog).toContain("## [Unreleased]\n### Fixed\n- Bug\n\n## [0.1.0] - 2026-01-01");
   });
 
   it("adds the entries to the release created with --create", () => {
-    const { status, changelog } = run(released, ["--create", "patch", "--fixed", "Bug"]);
+    const { status, changelog } = runOnFile(released, ["--create", "patch", "--fixed", "Bug"]);
 
     expect(status).toBe(0);
     expect(changelog).toContain(
@@ -104,8 +158,8 @@ describe("CLI entries", () => {
   });
 
   it("releases the entries, calculating the version from their types", () => {
-    const fixed = run(released, ["--fixed", "Bug", "--release"]);
-    const added = run(released, ["--added", "Feature", "--release"]);
+    const fixed = runOnFile(released, ["--fixed", "Bug", "--release"]);
+    const added = runOnFile(released, ["--added", "Feature", "--release"]);
 
     expect(fixed.status).toBe(0);
     expect(fixed.changelog).toContain(`## [0.1.1] - ${today}\n### Fixed\n- Bug\n`);
@@ -125,7 +179,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Removed
 - [@dev] Removed a dependency.
 `;
-    const { status, changelog } = run(content, [
+    const { status, changelog } = runOnFile(content, [
       "--changed",
       "[@dependabot] Bump foo from 1.2.3 to 1.2.4",
       "--release",
@@ -152,7 +206,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
   });
 
   it("releases the unreleased changes and adds the entries to a new unreleased release", () => {
-    const { status, changelog } = run(unreleased, [
+    const { status, changelog } = runOnFile(unreleased, [
       "--create",
       "none",
       "--release",
@@ -167,7 +221,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
   });
 
   it("adds the entries to the version given with --version", () => {
-    const { status, changelog } = run(released, ["--version", "0.1.0", "--fixed", "Bug"]);
+    const { status, changelog } = runOnFile(released, ["--version", "0.1.0", "--fixed", "Bug"]);
 
     expect(status).toBe(0);
     expect(changelog).toContain(
@@ -177,7 +231,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
   });
 
   it("fails when the version given with --version does not exist", () => {
-    const { status, stderr, changelog } = run(released, ["--version", "9.9.9", "--fixed", "Bug"]);
+    const { status, stderr, changelog } = runOnFile(released, [
+      "--version",
+      "9.9.9",
+      "--fixed",
+      "Bug",
+    ]);
 
     expect(status).toBe(1);
     expect(stderr).toContain("Release 9.9.9 not found");
@@ -185,7 +244,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
   });
 
   it("fails when --version is a keyword without --release", () => {
-    const { status, stderr, changelog } = run(released, ["--version", "patch", "--fixed", "Bug"]);
+    const { status, stderr, changelog } = runOnFile(released, [
+      "--version",
+      "patch",
+      "--fixed",
+      "Bug",
+    ]);
 
     expect(status).toBe(1);
     expect(stderr).toContain("Use --create patch");
@@ -193,7 +257,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
   });
 
   it("fails with an empty entry", () => {
-    const { status, stderr, changelog } = run(released, ["--fixed="]);
+    const { status, stderr, changelog } = runOnFile(released, ["--fixed="]);
 
     expect(status).toBe(1);
     expect(stderr).toContain("The --fixed entry is empty");
@@ -201,14 +265,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
   });
 
   it("adds the entries to the first version with --init", () => {
-    const { status, changelog } = run(undefined, ["--init", "--added", "Feature"]);
+    const { status, changelog } = runOnFile(undefined, ["--init", "--added", "Feature"]);
 
     expect(status).toBe(0);
     expect(changelog).toContain(`## [0.1.0] - ${today}\nFirst version\n\n### Added\n- Feature\n`);
   });
 
   it("asks for the entries with --interactive", () => {
-    const { status, stderr, changelog } = run(
+    const { status, stderr, changelog } = runOnFile(
       released,
       ["--security", "Flag entry", "--interactive"],
       "fixed\nCrash\nunknown\nAdded\nFeature\n\n",
@@ -222,7 +286,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
   });
 
   it("stops asking at the end of the input with --interactive", () => {
-    const { status, changelog } = run(released, ["-i"], "fixed\nCrash");
+    const { status, changelog } = runOnFile(released, ["-i"], "fixed\nCrash");
 
     expect(status).toBe(0);
     expect(changelog).toContain("## [Unreleased]\n### Fixed\n- Crash\n");
