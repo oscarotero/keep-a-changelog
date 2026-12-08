@@ -140,6 +140,13 @@ To use other file name:
 changelog --file=History.md
 ```
 
+To generate the changelog without links (no link references at the end of the file and no brackets
+around the versions, e.g. `## 1.0.0` instead of `## [1.0.0]`). It cannot be combined with `--url`:
+
+```sh
+changelog --no-url
+```
+
 To generate an empty new CHANGELOG.md file:
 
 ```sh
