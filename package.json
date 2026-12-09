@@ -20,7 +20,8 @@
   ],
   "type": "module",
   "exports": {
-    ".": "./mod.ts"
+    ".": "./mod.ts",
+    "./*.ts": "./src/*.ts"
   },
   "scripts": {
     "test": "vitest run --no-isolate",
