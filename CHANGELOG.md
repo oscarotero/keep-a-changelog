@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - New flag --no-url to generate the changelog without link references and without brackets around versions.
+- New flags --added, --changed, --deprecated, --removed, --fixed and --security to add entries from the CLI, and --interactive to type them in.
 
 ### Changed
 

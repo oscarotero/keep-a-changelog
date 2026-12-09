@@ -189,6 +189,35 @@ Or calculate it automatically:
 changelog --release minor
 ```
 
+Add entries to the "Unreleased" version (it's created if it doesn't exist). There's
+a flag for each change type (`--added`, `--changed`, `--deprecated`, `--removed`,
+`--fixed` and `--security`) and all of them can be repeated:
+
+```sh
+changelog --added "New feature" --added "Other feature" --fixed "Bug #12"
+```
+
+Add entries to a new "major", "minor" or "patch" version, or to an existing one:
+
+```sh
+changelog --create patch --fixed "Bug #12"
+changelog --version 1.2.0 --fixed "Bug #12"
+```
+
+Add entries and release them at once. The version is calculated from the change
+types, or set with `--version`:
+
+```sh
+changelog --fixed "Bug #12" --release
+changelog --changed "Bump dependencies" --release --version patch
+```
+
+Or type the entries interactively:
+
+```sh
+changelog --interactive
+```
+
 Print the latest released version:
 
 ```sh

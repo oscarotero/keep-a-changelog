@@ -2,12 +2,18 @@
 
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { cwd, exit } from "node:process";
+import { createInterface } from "node:readline";
+import { cwd, exit, stderr, stdin } from "node:process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { parse as parseIni } from "ini";
 import { parse } from "semver";
 import { Changelog, parser, Release } from "./mod.ts";
 import getSettingsForURL from "./src/settings.ts";
+
+const changeTypes = ["added", "changed", "deprecated", "removed", "fixed", "security"] as const;
+
+type ChangeType = (typeof changeTypes)[number];
+type Entry = [type: ChangeType, text: string];
 
 const { values } = parseArgs({
   options: {
@@ -73,6 +79,34 @@ const { values } = parseArgs({
     "dry-run": {
       type: "boolean",
     },
+    added: {
+      type: "string",
+      multiple: true,
+    },
+    changed: {
+      type: "string",
+      multiple: true,
+    },
+    deprecated: {
+      type: "string",
+      multiple: true,
+    },
+    removed: {
+      type: "string",
+      multiple: true,
+    },
+    fixed: {
+      type: "string",
+      multiple: true,
+    },
+    security: {
+      type: "string",
+      multiple: true,
+    },
+    interactive: {
+      type: "boolean",
+      short: "i",
+    },
   },
 });
 
@@ -94,8 +128,10 @@ try {
     const version = isKeywordVersion(values.version)
       ? getResolvedVersion(values.version, changelog)
       : values.version || "0.1.0";
+    const release = new Release(version, new Date(), "First version");
 
-    changelog.addRelease(new Release(version, new Date(), "First version"));
+    changelog.addRelease(release);
+    addEntries(release, await getEntries());
 
     changelog.format = values.format as "compact" | "markdownlint";
     changelog.bulletStyle = values["bullet-style"] as "-" | "*" | "+";
@@ -133,27 +169,27 @@ try {
     exit(0);
   }
 
-  if (values.release) {
+  const entries = await getEntries();
+
+  if (values.release || entries.length) {
     assertVersion(values.version);
-    let version = isKeywordVersion(values.version)
+  }
+
+  // The version to release, or the release that gets the entries
+  const targetVersion =
+    values.release && isKeywordVersion(values.version)
       ? getResolvedVersion(values.version, changelog, false)
       : values.version;
 
-    const release = [...changelog.releases].reverse().find((release) => {
-      if (release.date) {
-        if (release.version?.toString() === version) {
-          console.error(`The version ${version} is already released`);
-          exit(1);
-        }
-        return false;
-      }
+  // Added before releasing, so the release includes them and its version is calculated with them.
+  // With --create, the entries go to the created release instead.
+  if (entries.length && !values.create) {
+    addEntries(getEntriesTarget(changelog, targetVersion), entries);
+  }
 
-      if (version) {
-        return !release.version || version === release.version.toString();
-      }
-
-      return true;
-    });
+  if (values.release) {
+    let version = targetVersion;
+    const release = findUnreleased(changelog, version);
 
     if (release) {
       release.date = new Date();
@@ -195,13 +231,16 @@ try {
       version = getResolvedVersion(version, changelog);
     }
 
-    const release = changelog.releases.find((release) => release.version === version);
+    let release = changelog.releases.find((release) => release.version === version);
 
     if (release) {
       console.warn("Release already exists.");
     } else {
-      changelog.addRelease(new Release(version));
+      release = new Release(version);
+      changelog.addRelease(release);
     }
+
+    addEntries(release, entries);
   }
 
   save(file, changelog, values["dry-run"] ? "dry-run" : "edit");
@@ -355,6 +394,138 @@ function getNextVersion(release: Release) {
   return "patch";
 }
 
+/** The oldest unreleased release, which is the one that --release releases */
+function findUnreleased(changelog: Changelog, version?: string): Release | undefined {
+  return [...changelog.releases].reverse().find((release) => {
+    if (release.date) {
+      if (release.version?.toString() === version) {
+        console.error(`The version ${version} is already released`);
+        exit(1);
+      }
+      return false;
+    }
+
+    if (version) {
+      return !release.version || version === release.version.toString();
+    }
+
+    return true;
+  });
+}
+
+/** The release that gets the entries when --create is not used */
+function getEntriesTarget(changelog: Changelog, version?: string): Release {
+  if (version && version !== "none" && !values.release) {
+    if (isKeywordVersion(version)) {
+      throw new Error(`Use --create ${version} to add the entries to a new ${version} version`);
+    }
+
+    const release = changelog.findRelease(version);
+
+    if (!release) {
+      throw new Error(`Release ${version} not found`);
+    }
+
+    return release;
+  }
+
+  let release = findUnreleased(changelog, version);
+
+  if (!release) {
+    release = new Release();
+    changelog.addRelease(release);
+  }
+
+  return release;
+}
+
+function addEntries(release: Release, entries: Entry[]): void {
+  for (const [type, text] of entries) {
+    release.addChange(type, text);
+  }
+}
+
+/** The entries given with the change type flags, followed by the ones typed with --interactive */
+async function getEntries(): Promise<Entry[]> {
+  const entries: Entry[] = [];
+
+  for (const type of changeTypes) {
+    for (const text of values[type] ?? []) {
+      if (!text.trim()) {
+        throw new Error(`The --${type} entry is empty`);
+      }
+
+      entries.push([type, text.trim()]);
+    }
+  }
+
+  if (values.interactive) {
+    entries.push(...(await askEntries()));
+  }
+
+  return entries;
+}
+
+/**
+ * Asks for entries until an empty type is given.
+ * Prompts are shown only in a terminal, and go to stderr to keep stdout for --dry-run.
+ */
+async function askEntries(): Promise<Entry[]> {
+  const entries: Entry[] = [];
+  const rl = createInterface({ input: stdin, output: stderr, terminal: stdin.isTTY });
+  // The iterator queues the lines, so piped input is not lost between prompts
+  const lines = rl[Symbol.asyncIterator]();
+
+  async function ask(question: string): Promise<string | undefined> {
+    if (stdin.isTTY) {
+      rl.setPrompt(question);
+      rl.prompt();
+    }
+
+    const { value, done } = await lines.next();
+
+    return done ? undefined : String(value).trim();
+  }
+
+  try {
+    while (true) {
+      const type = (
+        await ask(`Type (${changeTypes.join(", ")}), empty to finish: `)
+      )?.toLowerCase();
+
+      if (!type) {
+        break;
+      }
+
+      if (!isChangeType(type)) {
+        console.error(red(`Invalid type "${type}"`));
+        continue;
+      }
+
+      const text = await ask("Entry: ");
+
+      if (text === undefined) {
+        break;
+      }
+
+      if (!text) {
+        console.error(red("Empty entry, skipped"));
+        continue;
+      }
+
+      entries.push([type, text]);
+    }
+  } finally {
+    rl.close();
+  }
+
+  return entries;
+}
+
+function isChangeType(type: string): type is ChangeType {
+  return (changeTypes as readonly string[]).includes(type);
+}
+
 function showHelp() {
   console.log(`keep-a-changelog
 
@@ -374,6 +545,14 @@ Options:
   --release                 Set the date of the specified release
   --combine                 Combine changes from releases with the same version
   --create                  Create a new release. Optionally accepts a version number or 'patch', 'minor' or 'major'
+
+  --added                   Add an entry of this type. The entries go to the unreleased release
+  --changed                 (created if missing), to the release created with --create or to the
+  --deprecated              version given with --version. All these flags can be repeated
+  --removed
+  --fixed
+  --security
+  --interactive, -i         Ask for the entries to add
 
   --dry-run                 Show the result without writing to the file
   --no-v-prefix             Do not add a "v" prefix to the version
