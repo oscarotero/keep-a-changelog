@@ -312,6 +312,11 @@ function normalizeUrl(url: string, https: boolean) {
     url = url.replace(/^git@([^:]+):(.*)$/, (https ? "https" : "http") + "://$1/$2");
   }
 
+  // codeberg ssh urls
+  if (url.startsWith("ssh://git@")) {
+    url.replace("ssh://git@", "https://");
+  }
+
   // remove trailing slashes
   url = url.replace(/\/+$/, "");
   return new URL(url);
