@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- New option `--latest-release-body` to print the latest release without its heading.
+
 ### Fixed
 - Codeberg urls starting with ssh://
 
