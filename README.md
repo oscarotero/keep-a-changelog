@@ -234,6 +234,16 @@ changelog --latest-release-full
 - NPM publishing [#55], [#56].
 ```
 
+Print the body of the latest release without its version and date heading:
+
+```text
+changelog --latest-release-body
+### Fixed
+- NPM publishing [#55], [#56].
+```
+
+The command prints nothing if there is no dated release.
+
 See available options:
 
 ```sh

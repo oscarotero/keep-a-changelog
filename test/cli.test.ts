@@ -82,8 +82,15 @@ const unreleased = `# Changelog
 
 const dirs: string[] = [];
 
+afterEach(() => {
+  for (const dir of dirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 interface Result {
   status: number | null;
+  stdout: string;
   stderr: string;
   changelog: string;
 }
@@ -98,22 +105,75 @@ function runOnFile(content: string | undefined, args: string[], input?: string):
     writeFileSync(file, content);
   }
 
-  const { status, stderr } = spawnSync(
+  const { status, stdout, stderr } = spawnSync(
     process.execPath,
     [bin, "--url=https://github.com/user/repo", ...args],
     { cwd: dir, input, encoding: "utf8" },
   );
 
-  return { status, stderr, changelog: existsSync(file) ? readFileSync(file, "utf8") : "" };
+  return { status, stdout, stderr, changelog: existsSync(file) ? readFileSync(file, "utf8") : "" };
 }
 
-describe("CLI entries", () => {
-  afterEach(() => {
-    for (const dir of dirs.splice(0)) {
-      rmSync(dir, { recursive: true, force: true });
-    }
+describe("CLI latest release", () => {
+  const body = `Release summary.
+
+### Added
+- Latest feature
+- Another feature
+
+### Fixed
+- Latest correction
+`;
+
+  const datedReleases = `# Changelog
+
+## [Unreleased]
+### Added
+- Future feature
+
+## [2.0.0] - 2026-04-05
+
+${body}
+## [1.0.0] - 2026-04-04
+### Added
+- Older feature
+`;
+
+  it.each([
+    ["--latest-release", "2.0.0\n"],
+    ["--latest-release-full", `## 2.0.0 - 2026-04-05\n${body}`],
+    ["--latest-release-body", body],
+  ])("prints the expected output for %s", (flag, stdout) => {
+    expect(runOnFile(datedReleases, [flag], "")).toEqual({
+      status: 0,
+      stdout,
+      stderr: "",
+      changelog: datedReleases,
+    });
   });
 
+  it("prints nothing when no release has a date", () => {
+    const onlyUndated = `# Changelog
+
+## [Unreleased]
+### Added
+- Future feature
+
+## [2.0.0] - Unreleased
+### Fixed
+- Undated fix
+`;
+
+    expect(runOnFile(onlyUndated, ["--latest-release-body"], "")).toEqual({
+      status: 0,
+      stdout: "",
+      stderr: "",
+      changelog: onlyUndated,
+    });
+  });
+});
+
+describe("CLI entries", () => {
   it("adds an entry to the unreleased release, with the issue links", () => {
     const { status, changelog } = runOnFile(unreleased, ["--fixed", "Crash on empty file #12"]);
 
