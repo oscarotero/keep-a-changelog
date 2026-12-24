@@ -169,7 +169,8 @@ function tokenize(markdown: string): Token[] {
         return [lineNumber, "li", [line.substr(1).trim()]];
       }
 
-      if (line.startsWith("*")) {
+      // A bullet needs a space after it, otherwise it's emphasis like **bold** or *italic*
+      if (line.startsWith("* ")) {
         return [lineNumber, "li", [line.substr(1).trim()]];
       }
 

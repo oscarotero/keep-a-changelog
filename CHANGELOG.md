@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Codeberg urls starting with ssh://
+- Descriptions with lines starting with **bold** or *italic* text were parsed as lists.
 
 ## [3.3.0] - 2026-12-09
 ### Added

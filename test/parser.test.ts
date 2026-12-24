@@ -104,4 +104,38 @@ describe("Parser", () => {
 
     expect(changelog.toString().trim()).toBe(changelogContentBitbucket.trim());
   });
+
+  it("parser testing bold and italic text", () => {
+    const changelogContent = `# Changelog
+**Note:** dates are in UTC.
+
+## 1.0.0 - 2026-01-02
+**Breaking release**, read the guide first.
+*Thanks* to everyone who helped.
+
+### Added
+- **Search** in all pages.
+`;
+    const changelog = parser(changelogContent);
+
+    expect(changelog.description).toBe("**Note:** dates are in UTC.");
+    expect(changelog.releases[0].description).toBe(
+      "**Breaking release**, read the guide first.\n*Thanks* to everyone who helped.",
+    );
+    expect(changelog.toString().trim()).toBe(changelogContent.trim());
+  });
+
+  it("parser testing asterisk bullets", () => {
+    const changelog = parser(`# Changelog
+## 1.0.0 - 2026-01-02
+### Added
+* **Search** in all pages.
+* *Dark* mode.
+`);
+
+    expect(changelog.releases[0].changes.get("added")!.map((change) => change.title)).toEqual([
+      "**Search** in all pages.",
+      "*Dark* mode.",
+    ]);
+  });
 });
