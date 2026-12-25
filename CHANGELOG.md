@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+### Fixed
+- Files with Windows line endings lost the links of the versions.
+
 ## [3.4.0] - 2026-12-25
 ### Added
 - New option `--latest-release-body` to print the latest release without its heading [#66] [#75].
@@ -213,6 +217,7 @@ New version merging Deno and Node code using Deno's `dnt` package.
 [#75]: https://github.com/oscarotero/keep-a-changelog/issues/75
 [#76]: https://github.com/oscarotero/keep-a-changelog/issues/76
 
+[Unreleased]: https://github.com/oscarotero/keep-a-changelog/compare/v3.4.0...HEAD
 [3.4.0]: https://github.com/oscarotero/keep-a-changelog/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/oscarotero/keep-a-changelog/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/oscarotero/keep-a-changelog/compare/v3.1.0...v3.2.0

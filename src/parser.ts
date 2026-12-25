@@ -145,7 +145,7 @@ function tokenize(markdown: string): Token[] {
 
   markdown
     .trim()
-    .split("\n")
+    .split(/\r?\n/)
     .map((line, index, allLines): Token => {
       const lineNumber = index + 1;
 
