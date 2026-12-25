@@ -4,13 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [3.4.0] - 2026-12-25
 ### Added
-- New option `--latest-release-body` to print the latest release without its heading.
+- New option `--latest-release-body` to print the latest release without its heading [#66] [#75].
 
 ### Fixed
 - Codeberg urls starting with ssh://
-- Descriptions with lines starting with **bold** or *italic* text were parsed as lists.
+- Descriptions with lines starting with **bold** or *italic* text were parsed as lists [#76].
 
 ## [3.3.0] - 2026-12-09
 ### Added
@@ -206,11 +206,14 @@ New version merging Deno and Node code using Deno's `dnt` package.
 [#61]: https://github.com/oscarotero/keep-a-changelog/issues/61
 [#62]: https://github.com/oscarotero/keep-a-changelog/issues/62
 [#64]: https://github.com/oscarotero/keep-a-changelog/issues/64
+[#66]: https://github.com/oscarotero/keep-a-changelog/issues/66
 [#67]: https://github.com/oscarotero/keep-a-changelog/issues/67
 [#70]: https://github.com/oscarotero/keep-a-changelog/issues/70
 [#71]: https://github.com/oscarotero/keep-a-changelog/issues/71
+[#75]: https://github.com/oscarotero/keep-a-changelog/issues/75
+[#76]: https://github.com/oscarotero/keep-a-changelog/issues/76
 
-[Unreleased]: https://github.com/oscarotero/keep-a-changelog/compare/v3.3.0...HEAD
+[3.4.0]: https://github.com/oscarotero/keep-a-changelog/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/oscarotero/keep-a-changelog/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/oscarotero/keep-a-changelog/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/oscarotero/keep-a-changelog/compare/v3.0.6...v3.1.0

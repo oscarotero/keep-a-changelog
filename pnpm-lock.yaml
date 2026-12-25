@@ -200,6 +200,9 @@ importers:
       oxlint-tsgolint:
         specifier: ^7.0.2008
         version: 7.0.2008
+      packfix:
+        specifier: ^1.0.1
+        version: 1.0.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -930,6 +933,10 @@ packages:
       vite-plus:
         optional: true
 
+  packfix@1.0.1:
+    resolution: {integrity: sha512-U1QDhtVKRnTQLOkISwyij/LMRXlNxrzRdLP1HTPYdabH6gV7dKq5up+ebV1YZrZsRPsyjiLy0Ec++tYDuHgOoQ==}
+    hasBin: true
+
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -1524,6 +1531,8 @@ snapshots:
       '@oxlint/binding-win32-ia32-msvc': 1.94.0
       '@oxlint/binding-win32-x64-msvc': 1.94.0
       oxlint-tsgolint: 7.0.2008
+
+  packfix@1.0.1: {}
 
   picocolors@1.1.1: {}
 
