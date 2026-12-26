@@ -138,4 +138,29 @@ describe("Parser", () => {
       "*Dark* mode.",
     ]);
   });
+
+  it("parser testing Windows line endings", () => {
+    const changelogContent = `# Changelog
+First line.
+Second line.
+
+## [1.1.0] - 2026-02-01
+### Added
+- New page [#1]
+  with search
+
+## [1.0.0] - 2026-01-02
+### Added
+- First version
+
+[#1]: https://github.com/oscarotero/keep-a-changelog/issues/1
+
+[1.1.0]: https://github.com/oscarotero/keep-a-changelog/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/oscarotero/keep-a-changelog/releases/tag/v1.0.0
+`;
+    const changelog = parser(changelogContent.replaceAll("\n", "\r\n"));
+
+    expect(changelog.url).toBe("https://github.com/oscarotero/keep-a-changelog");
+    expect(changelog.toString()).toBe(changelogContent);
+  });
 });
