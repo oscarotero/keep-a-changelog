@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 ### Fixed
 - Files with Windows line endings lost the links of the versions.
+- Changelogs generated with the `+` bullet style could not be parsed.
 
 ## [3.4.0] - 2026-12-25
 ### Added

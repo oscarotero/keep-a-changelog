@@ -139,6 +139,51 @@ describe("Parser", () => {
     ]);
   });
 
+  it.each(["-", "*", "+"] as const)("parser testing round trip with %s bullets", (bulletStyle) => {
+    const changelogContent = `# Changelog
+All the changes.
+
+## 1.0.0 - 2026-01-02
+### Added
+${bulletStyle} New page
+  + with search
+${bulletStyle} Dark mode
+
+### Fixed
+${bulletStyle} Broken links
+`;
+    const changelog = parser(changelogContent);
+    changelog.bulletStyle = bulletStyle;
+
+    expect(changelog.releases[0].changes.get("added")!.map((change) => change.title)).toEqual([
+      "New page\n+ with search",
+      "Dark mode",
+    ]);
+    expect(changelog.toString()).toBe(changelogContent);
+  });
+
+  it("parser testing plus signs outside bullets", () => {
+    const changelogContent = `# Changelog
+All the changes.
+
+## 1.1.0 - 2026-02-01
+~~~diff
+- old
++ new
+~~~
+
+### Added
++ New page
+
+## 1.0.0 - 2026-01-02
++ First version
+`;
+    const changelog = parser(changelogContent);
+    changelog.bulletStyle = "+";
+
+    expect(changelog.toString()).toBe(changelogContent);
+  });
+
   it("parser testing Windows line endings", () => {
     const changelogContent = `# Changelog
 First line.
