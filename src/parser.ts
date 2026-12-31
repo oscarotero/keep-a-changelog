@@ -142,6 +142,7 @@ type Token = [number, TokenType, string[]];
 /** Tokenize a markdown string */
 function tokenize(markdown: string): Token[] {
   const tokens: Token[] = [];
+  let plusBullets = false;
 
   markdown
     .trim()
@@ -150,6 +151,7 @@ function tokenize(markdown: string): Token[] {
       const lineNumber = index + 1;
 
       if (line.startsWith("---")) {
+        plusBullets = false;
         return [lineNumber, "hr", ["-"]];
       }
 
@@ -158,10 +160,14 @@ function tokenize(markdown: string): Token[] {
       }
 
       if (line.startsWith("## ")) {
+        plusBullets = false;
         return [lineNumber, "h2", [line.substr(2).trim()]];
       }
 
       if (line.startsWith("### ")) {
+        // "+" is a bullet only in the sections starting with it, otherwise it's text (like in a diff)
+        const firstLine = allLines.slice(index + 1).find((line) => !isEmpty(line));
+        plusBullets = /^\+(\s|$)/.test(firstLine ?? "");
         return [lineNumber, "h3", [line.substr(3).trim()]];
       }
 
@@ -171,6 +177,10 @@ function tokenize(markdown: string): Token[] {
 
       // A bullet needs a space after it, otherwise it's emphasis like **bold** or *italic*
       if (line.startsWith("* ")) {
+        return [lineNumber, "li", [line.substr(1).trim()]];
+      }
+
+      if (plusBullets && line.match(/^\+(\s|$)/)) {
         return [lineNumber, "li", [line.substr(1).trim()]];
       }
 
